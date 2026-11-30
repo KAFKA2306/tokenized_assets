@@ -3,8 +3,8 @@
     {
       "asset_id": "usdc",
       "asset_type": "stablecoin",
-      "block_hash": "0x2ae5d50a4b541c6c1ac587a5910811b41b7542fb4157990baec9240c6d60f459",
-      "block_number": 26517584,
+      "block_hash": "0xf89a476f43ef7db487664bc57786affec9278590c497b08efe047cc6884e2d8c",
+      "block_number": 26524951,
       "chain": "ethereum-mainnet",
       "chain_id": 1,
       "contract_address": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
@@ -13,15 +13,15 @@
       "deployment_id": "usdc-ethereum-mainnet",
       "legal_asset_name": "USD Coin (USDC)",
       "legal_issuer": "Circle Internet Financial, LLC / Circle Internet Financial Europe SAS",
-      "observed_at": "2026-11-29T01:20:23+00:00",
-      "total_supply": 45179464181.735535,
-      "total_supply_raw": 45179464181735536
+      "observed_at": "2026-11-30T01:58:47+00:00",
+      "total_supply": 45202990311.996475,
+      "total_supply_raw": 45202990311996477
     },
     {
       "asset_id": "buidl",
       "asset_type": "tokenized_fund",
-      "block_hash": "0x2ae5d50a4b541c6c1ac587a5910811b41b7542fb4157990baec9240c6d60f459",
-      "block_number": 26517584,
+      "block_hash": "0xf89a476f43ef7db487664bc57786affec9278590c497b08efe047cc6884e2d8c",
+      "block_number": 26524951,
       "chain": "ethereum-mainnet",
       "chain_id": 1,
       "contract_address": "0x7712c34205737192402172409a8f7ccef8aa2aec",
@@ -30,15 +30,15 @@
       "deployment_id": "buidl-ethereum-mainnet-7712",
       "legal_asset_name": "BlackRock USD Institutional Digital Liquidity Fund Ltd.",
       "legal_issuer": "BlackRock USD Institutional Digital Liquidity Fund Ltd.",
-      "observed_at": "2026-11-29T01:20:23+00:00",
+      "observed_at": "2026-11-30T01:58:47+00:00",
       "total_supply": 167008572.767549,
       "total_supply_raw": 167008572767549
     },
     {
       "asset_id": "buidl",
       "asset_type": "tokenized_fund",
-      "block_hash": "0x2ae5d50a4b541c6c1ac587a5910811b41b7542fb4157990baec9240c6d60f459",
-      "block_number": 26517584,
+      "block_hash": "0xf89a476f43ef7db487664bc57786affec9278590c497b08efe047cc6884e2d8c",
+      "block_number": 26524951,
       "chain": "ethereum-mainnet",
       "chain_id": 1,
       "contract_address": "0x6a9DA2D710BB9B700acde7Cb81F10F1fF8C89041",
@@ -47,15 +47,15 @@
       "deployment_id": "buidl-ethereum-mainnet-6a9d",
       "legal_asset_name": "BlackRock USD Institutional Digital Liquidity Fund Ltd.",
       "legal_issuer": "BlackRock USD Institutional Digital Liquidity Fund Ltd.",
-      "observed_at": "2026-11-29T01:20:23+00:00",
+      "observed_at": "2026-11-30T01:58:47+00:00",
       "total_supply": 239500694.4551,
       "total_supply_raw": 239500694455100
     },
     {
       "asset_id": "ousg",
       "asset_type": "tokenized_fund",
-      "block_hash": "0x2ae5d50a4b541c6c1ac587a5910811b41b7542fb4157990baec9240c6d60f459",
-      "block_number": 26517584,
+      "block_hash": "0xf89a476f43ef7db487664bc57786affec9278590c497b08efe047cc6884e2d8c",
+      "block_number": 26524951,
       "chain": "ethereum-mainnet",
       "chain_id": 1,
       "contract_address": "0x1B19C19393e2d034D8Ff31ff34c81252FcBbee92",
@@ -64,11 +64,11 @@
       "deployment_id": "ousg-ethereum-mainnet",
       "legal_asset_name": "Ondo Short-Term US Government Treasuries Fund (OUSG)",
       "legal_issuer": "Ondo I LP",
-      "observed_at": "2026-11-29T01:20:23+00:00",
+      "observed_at": "2026-11-30T01:58:47+00:00",
       "total_supply": 1107567.1388933593,
       "total_supply_raw": 1107567138893359347451310
     }
   ],
-  "retrieved_at": "2026-11-29T01:38:49.757687+00:00",
+  "retrieved_at": "2026-11-30T02:12:44.194126+00:00",
   "schema_version": 1
 }
