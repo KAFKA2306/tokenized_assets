@@ -1,7 +1,7 @@
 {
   "coverage": {
     "asset_count": 3,
-    "burn_event_count": 313,
+    "burn_event_count": 291,
     "chain_first_time": "2026-05-12T20:38:47+00:00",
     "chain_last_time": "2026-12-14T08:54:47+00:00",
     "chain_observation_count": 30,
@@ -12,13 +12,13 @@
     "issuer_last_date": "2026-06-30",
     "issuer_observation_count": 8,
     "issuer_span_days": 111,
-    "mint_burn_event_count": 826,
-    "mint_event_count": 513,
+    "mint_burn_event_count": 881,
+    "mint_event_count": 590,
     "non_stablecoin_asset_count": 2,
-    "raw_evidence_count": 295
+    "raw_evidence_count": 296
   },
   "dataset": "Tokenized assets primary evidence",
-  "retrieved_at": "2026-12-16T09:20:15.477393+00:00",
+  "retrieved_at": "2026-12-17T01:36:48.875154+00:00",
   "rules": [
     "issuer-reported USDC circulation and Ethereum contract totalSupply are separate observations",
     "reserve fair value and circulation are separate fields",
