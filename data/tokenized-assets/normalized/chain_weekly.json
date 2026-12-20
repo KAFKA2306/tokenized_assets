@@ -329,8 +329,19 @@
       "target_timestamp": "2026-12-14T08:54:47+00:00",
       "total_supply": 46583792392.40578,
       "total_supply_raw": 46583792392405777
+    },
+    {
+      "block_hash": "0xf0658877b7c84755f80a4c2acc2947da4d19bcadb92546aa8d4aa3c64245a2b0",
+      "block_number": 26674895,
+      "chain_id": 1,
+      "contract_address": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+      "decimals": 6,
+      "observed_at": "2026-12-20T23:31:35+00:00",
+      "target_timestamp": "2026-12-20T23:31:35+00:00",
+      "total_supply": 46754756140.77349,
+      "total_supply_raw": 46754756140773493
     }
   ],
-  "retrieved_at": "2026-12-19T23:30:35.122199+00:00",
+  "retrieved_at": "2026-12-20T23:50:24.589038+00:00",
   "schema_version": 1
 }
