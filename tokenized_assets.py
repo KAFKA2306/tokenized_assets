@@ -12,6 +12,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from tokenized_assets_monthly import DATASET_MANIFESTS, DATASET_OBJECTS, DEFAULT_ARCHIVE_ROOT, MonthlyArchive
+
 ROOT = Path(__file__).resolve().parent
 REGISTRY_PATH = ROOT / "data" / "registry.json"
 ISSUER_PATH = ROOT / "data" / "issuer-observations.json"
@@ -69,10 +71,13 @@ def normalize_log(raw: dict[str, Any], decimals: int = 6) -> dict[str, Any]:
 
 
 class EvidenceStore:
-    def __init__(self, data_root: Path):
+    """Raw evidence is appended to monthly archives; only the latest manifest is a fixed file."""
+
+    def __init__(self, data_root: Path, archive_root: Path = DEFAULT_ARCHIVE_ROOT, retrieved_at: str | None = None):
         self.data_root = data_root
-        self.objects = data_root / "raw" / "objects"
-        self.objects.mkdir(parents=True, exist_ok=True)
+        self.retrieved_at = retrieved_at or datetime.now(UTC).isoformat()
+        self.objects = MonthlyArchive(archive_root, DATASET_OBJECTS)
+        self.manifests = MonthlyArchive(archive_root, DATASET_MANIFESTS)
         self.entries: dict[str, dict[str, Any]] = {}
 
     def save(
@@ -85,13 +90,20 @@ class EvidenceStore:
     ) -> dict[str, Any]:
         digest = sha256(raw)
         suffix = ".json" if "json" in content_type else ".bin"
-        path = self.objects / f"{digest}{suffix}"
-        if not path.exists():
-            path.write_bytes(raw)
+        artifact_path = f"raw/objects/{digest}{suffix}"
+        self.objects.add(
+            artifact_path,
+            raw,
+            retrieved_at=self.retrieved_at,
+            source=source_url,
+            scope=key,
+            query=request,
+            content_type=content_type,
+        )
         entry: dict[str, Any] = {
             "source_url": source_url,
             "sha256": digest,
-            "path": path.relative_to(self.data_root).as_posix(),
+            "path": artifact_path,
             "content_type": content_type,
             "size_bytes": len(raw),
         }
@@ -108,11 +120,18 @@ class EvidenceStore:
             "evidence": dict(sorted(self.entries.items())),
         }
         raw = canonical_json(manifest)
-        manifests = self.data_root / "raw" / "manifests"
-        manifests.mkdir(parents=True, exist_ok=True)
         digest = sha256(raw)
-        (manifests / f"{digest}.json").write_bytes(raw)
-        (self.data_root / "raw" / "latest-manifest.json").write_bytes(raw)
+        self.manifests.add(
+            f"raw/manifests/{digest}.json",
+            raw,
+            retrieved_at=retrieved_at,
+            source=rpc_transport,
+            scope="evidence-manifest",
+            content_type="application/json",
+        )
+        latest = self.data_root / "raw" / "latest-manifest.json"
+        latest.parent.mkdir(parents=True, exist_ok=True)
+        latest.write_bytes(raw)
         return manifest
 
 
@@ -568,13 +587,15 @@ def load_normalized(data_root: Path) -> dict[str, Any]:
     return {name: load_json(normalized / f"{name}.json") for name in ("issuer", "chain_weekly", "deployments", "mint_burn")}
 
 
-def verify_raw_manifest(data_root: Path) -> dict[str, Any]:
+def verify_raw_manifest(data_root: Path, archive_root: Path = DEFAULT_ARCHIVE_ROOT) -> dict[str, Any]:
     manifest = load_json(data_root / "raw" / "latest-manifest.json")
+    wanted = {str(entry["path"]) for entry in manifest["evidence"].values()}
+    contents = MonthlyArchive(archive_root, DATASET_OBJECTS).read_contents(wanted)
     for key, entry in manifest["evidence"].items():
-        path = data_root / str(entry["path"])
-        if not path.exists():
+        raw = contents.get(str(entry["path"]))
+        if raw is None:
             raise ValueError(f"missing raw evidence object: {key}")
-        if sha256(path.read_bytes()) != entry["sha256"]:
+        if sha256(raw) != entry["sha256"]:
             raise ValueError(f"raw evidence hash mismatch: {key}")
     return manifest
 
@@ -663,9 +684,10 @@ def collect(
     rpc_url: str,
     lookback_days: int,
     mint_burn_blocks: int,
+    archive_root: Path = DEFAULT_ARCHIVE_ROOT,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     retrieved_at = datetime.now(UTC).isoformat()
-    store = EvidenceStore(data_root)
+    store = EvidenceStore(data_root, archive_root=archive_root, retrieved_at=retrieved_at)
     issuer_rows = enrich_issuer_sources(issuer, store)
     rpc = EthereumRPC(rpc_url, store)
     chain_id = int(rpc.call("eth_chainId", [], key="ethereum:chain-id"), 16)
@@ -687,6 +709,7 @@ def main() -> None:
     parser.add_argument("--registry", type=Path, default=REGISTRY_PATH)
     parser.add_argument("--issuer", type=Path, default=ISSUER_PATH)
     parser.add_argument("--data-root", type=Path, default=DEFAULT_DATA_ROOT)
+    parser.add_argument("--archive-root", type=Path, default=DEFAULT_ARCHIVE_ROOT)
     parser.add_argument("--api-dir", type=Path, default=DEFAULT_API_DIR)
     parser.add_argument("--rpc-url", default=os.environ.get("ETH_RPC_URL", DEFAULT_RPC_URL))
     parser.add_argument("--lookback-days", type=int, default=98)
@@ -700,9 +723,17 @@ def main() -> None:
     validate_issuer_observations(issuer)
     if args.offline:
         normalized = load_normalized(args.data_root)
-        manifest = verify_raw_manifest(args.data_root)
+        manifest = verify_raw_manifest(args.data_root, args.archive_root)
     else:
-        normalized, manifest = collect(registry, issuer, args.data_root, args.rpc_url, args.lookback_days, args.mint_burn_blocks)
+        normalized, manifest = collect(
+            registry,
+            issuer,
+            args.data_root,
+            args.rpc_url,
+            args.lookback_days,
+            args.mint_burn_blocks,
+            args.archive_root,
+        )
     index = build_api(registry, normalized, manifest, args.api_dir)
     print(json.dumps(index["coverage"], sort_keys=True))
 

@@ -10,6 +10,7 @@ from tokenized_assets import (
     validate_registry,
 )
 from tokenized_assets_incremental import collect_logs_chunked, extend_chain_history
+from tokenized_assets_monthly import DATASET_OBJECTS, DEFAULT_ARCHIVE_ROOT, MonthlyArchive
 
 
 class FakeRPC:
@@ -48,14 +49,15 @@ class IssuerSnapshotTests(unittest.TestCase):
 
     def test_published_issuer_records_bind_to_raw_sha256(self):
         rows = json.loads(Path("api/v1/tokenized-assets/issuer.json").read_text())["records"]
-        data_root = Path("data/tokenized-assets")
         self.assertGreaterEqual(len(rows), 8)
+        wanted = {row["source_evidence"] for row in rows}
+        contents = MonthlyArchive(DEFAULT_ARCHIVE_ROOT, DATASET_OBJECTS).read_contents(wanted)
         for row in rows:
             evidence_path = Path(row["source_evidence"])
             self.assertEqual(evidence_path.parts[:2], ("raw", "objects"))
             self.assertEqual(len(row["source_sha256"]), 64)
             self.assertTrue(row["source_url"].startswith("https://"))
-            raw = (data_root / evidence_path).read_bytes()
+            raw = contents[row["source_evidence"]]
             self.assertEqual(hashlib.sha256(raw).hexdigest(), row["source_sha256"])
 
     def test_incremental_chain_history_uses_only_finalized_state(self):

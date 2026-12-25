@@ -5,10 +5,12 @@ on:
     paths:
       - tokenized_assets.py
       - tokenized_assets_incremental.py
+      - tokenized_assets_monthly.py
       - test_*.py
       - data/registry.json
       - data/issuer-observations.json
       - data/tokenized-assets/**
+      - data/monthly/**
       - api/v1/tokenized-assets/**
       - .github/workflows/tokenized-assets.yml
       - README.md
@@ -17,10 +19,12 @@ on:
     paths:
       - tokenized_assets.py
       - tokenized_assets_incremental.py
+      - tokenized_assets_monthly.py
       - test_*.py
       - data/registry.json
       - data/issuer-observations.json
       - data/tokenized-assets/**
+      - data/monthly/**
       - api/v1/tokenized-assets/**
       - .github/workflows/tokenized-assets.yml
       - README.md
@@ -47,7 +51,7 @@ jobs:
 
       - name: Compile and unit test
         run: |
-          python -m py_compile tokenized_assets.py tokenized_assets_incremental.py test_issuer_snapshots.py test_tokenized_assets.py
+          python -m py_compile tokenized_assets.py tokenized_assets_incremental.py tokenized_assets_monthly.py test_issuer_snapshots.py test_tokenized_assets.py test_tokenized_monthly.py
           python -m unittest discover -v
 
       - name: Materialize stored evidence for pull-request verification
@@ -55,6 +59,7 @@ jobs:
         run: |
           mkdir -p build/data build/api/v1
           cp -a data/tokenized-assets build/data/tokenized-assets
+          cp -a data/monthly build/data/monthly
           cp -a api/v1/tokenized-assets build/api/v1/tokenized-assets
 
       - name: Collect primary evidence incrementally
@@ -74,6 +79,18 @@ jobs:
             fi
           done
           exit "$status"
+
+      - name: Reject daily per-artifact files
+        run: python tokenized_assets_monthly.py check-no-daily-files
+
+      - name: Verify every archived record against its SHA-256
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            ARCHIVE_ROOT=build/data/monthly
+          else
+            ARCHIVE_ROOT=data/monthly
+          fi
+          python tokenized_assets_monthly.py verify --archive-root "$ARCHIVE_ROOT"
 
       - name: Audit provenance and coverage
         run: |
@@ -97,7 +114,9 @@ jobs:
           mint_burn = json.loads((api / 'mint-burn.json').read_text())
           filings = json.loads((api / 'filings.json').read_text())['records']
           reconciliation = json.loads((api / 'reconciliation.json').read_text())['records']
-          manifest = json.loads((data_root / 'raw/latest-manifest.json').read_text())
+          from tokenized_assets import verify_raw_manifest
+          archive_root = Path('build/data/monthly') if '${{ github.event_name }}' == 'pull_request' else Path('data/monthly')
+          manifest = verify_raw_manifest(data_root, archive_root)
 
           coverage = index['coverage']
           assert coverage['issuer_span_days'] >= 90, coverage
@@ -127,9 +146,7 @@ jobs:
           assert len(assets['buidl']['token_deployments']) == 2
           assert len(assets['ousg']['token_deployments']) == 1
 
-          for key, item in manifest['evidence'].items():
-              raw = (data_root / item['path']).read_bytes()
-              assert hashlib.sha256(raw).hexdigest() == item['sha256'], key
+          assert manifest['evidence'], 'latest manifest has no evidence'
           PY
 
       - name: Rebuild API from stored evidence
@@ -141,10 +158,16 @@ jobs:
             DATA_ROOT=data/tokenized-assets
             API_ROOT=api/v1/tokenized-assets
           fi
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            ARCHIVE_ROOT=build/data/monthly
+          else
+            ARCHIVE_ROOT=data/monthly
+          fi
           rm -rf build/rebuilt-tokenized-assets
           python tokenized_assets.py \
             --offline \
             --data-root "$DATA_ROOT" \
+            --archive-root "$ARCHIVE_ROOT" \
             --api-dir build/rebuilt-tokenized-assets
           diff -ru "$API_ROOT" build/rebuilt-tokenized-assets
 
@@ -161,7 +184,7 @@ jobs:
         run: |
           git config user.name github-actions[bot]
           git config user.email 41898282+github-actions[bot]@users.noreply.github.com
-          git add data/tokenized-assets api/v1/tokenized-assets
+          git add data/tokenized-assets data/monthly api/v1/tokenized-assets
           if git diff --cached --quiet; then
             echo 'No tokenized-assets evidence change.'
             exit 0

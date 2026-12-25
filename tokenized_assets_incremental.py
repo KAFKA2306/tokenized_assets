@@ -156,7 +156,7 @@ def collect_incremental(
     log_block_chunk: int,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     retrieved_at = datetime.now(UTC).isoformat()
-    store = base.EvidenceStore(data_root)
+    store = base.EvidenceStore(data_root, retrieved_at=retrieved_at)
     issuer_rows = base.enrich_issuer_sources(issuer, store)
     rpc = base.EthereumRPC(rpc_url, store)
     chain_id = int(rpc.call("eth_chainId", [], key="ethereum:chain-id"), 16)
