@@ -27,8 +27,21 @@ Pagesはissuer factとchain factを同じcurrent valueへ補正しません。�
 - [SEC filing ledger](api/v1/tokenized-assets/filings.json)
 - [issuer ↔ chain reconciliation](api/v1/tokenized-assets/reconciliation.json)
 - [raw provenance manifest](api/v1/tokenized-assets/provenance.json)
+- [raw evidence archive (monthly JSONL)](data/monthly/) — `raw-objects/` と `raw-manifests/`
 
 `Tokenized assets evidence` workflowが一次情報を取得し、raw response / issuer documentをSHA-256で固定した後、同じevidenceからAPIを生成します。CIでは保存済みevidenceだけでoffline再生成し、live生成物との差分がないことを検証します。
+
+## Raw evidence archive
+
+raw evidenceは日次の個別ファイルではなく、月次JSONLへ追記します。
+
+- `data/monthly/raw-objects/YYYY-MM.jsonl`：raw response / issuer documentを1 artifact 1 recordで保存します。
+- `data/monthly/raw-manifests/YYYY-MM.jsonl`：収集runごとのevidence manifestを1 run 1 recordで保存します。
+- `data/monthly/migrations/`：旧 `raw/objects/` と `raw/manifests/` の日次ファイルを集約したときの元パス・SHA-256・件数の台帳です。
+
+各recordは `artifact_path`（旧パスと同じ値）、`sha256`（元bytesのSHA-256）、`size_bytes`、`record_count`、`content_encoding`（`utf-8` または `base64`）、`content`（元bytes）、`source`、`primary_url`、`retrieved_at`、`scope`、`query`、`schema_version` を持ちます。1 fileが40 MiBを超えると `YYYY-MM.part-NN.jsonl` へ続きます。
+
+`latest-manifest.json` だけが固定名で上書きされ、APIの `provenance.json` の元になります。収集は月次JSONLへの追記だけを行い、日次の新しいファイルを作りません。`python tokenized_assets_monthly.py check-no-daily-files` がこの契約をCIで検査します。
 
 ## USDC: issuer factとchain factを混ぜない
 
@@ -66,6 +79,8 @@ BUIDL / OUSGはlegal assetとtoken deploymentを分けて登録します。複�
 ```bash
 python tokenized_assets.py
 python tokenized_assets.py --offline
+python tokenized_assets_monthly.py verify
+python tokenized_assets_monthly.py check-no-daily-files
 python -m unittest discover -v
 ```
 
